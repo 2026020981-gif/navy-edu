@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>사이버교육 이수 현황</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="사이버교육">
+  <meta name="theme-color" content="#1B2A4A">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      transition: background 0.2s;
+      overscroll-behavior: none;
+    }
+
+    .app { max-width: 480px; margin: 0 auto; padding: 0 0 70px; min-height: 100vh; }
+
+    .app.light {
+      --bg: #F0F2F5; --surface: #ffffff; --border: #D0D5E0;
+      --navy: #1B2A4A; --blue: #2E5BBA;
+      --text-main: #1a1a2e; --text-sub: #64748B; --text-done: #94A3B8;
+      --prog-track: #E2E6EE; --badge-bg: #1B2A4A; --badge-color: #ffffff;
+    }
+    .app.dark {
+      --bg: #0D1117; --surface: #161B22; --border: #30363D;
+      --navy: #0F1923; --blue: #4D7FD4;
+      --text-main: #E6EDF3; --text-sub: #8B949E; --text-done: #484F58;
+      --prog-track: #21262D; --badge-bg: #263042; --badge-color: #8BB8F0;
+    }
+
+    body { background: var(--bg); }
+
+    /* 상단 바 */
+    .top-bar {
+      background: var(--navy); padding: 14px 16px;
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+    .top-bar h1 { color: white; font-size: 16px; font-weight: 500; flex: 1; text-align: center; }
+    .theme-icon { font-size: 16px; flex-shrink: 0; line-height: 1; }
+
+    .theme-toggle {
+      width: 36px; height: 20px; border-radius: 999px;
+      border: none; cursor: pointer; position: relative; flex-shrink: 0; transition: background 0.2s;
+    }
+    .app.light .theme-toggle { background: #3A5080; }
+    .app.dark  .theme-toggle { background: #4D7FD4; }
+    .theme-toggle-knob {
+      position: absolute; top: 3px; width: 14px; height: 14px;
+      border-radius: 50%; background: white; transition: left 0.2s;
+    }
+    .app.light .theme-toggle-knob { left: 3px; }
+    .app.dark  .theme-toggle-knob { left: 19px; }
+
+    /* 진행 바 */
+    .progress-section {
+      background: var(--surface); padding: 14px 16px;
+      border-bottom: 0.5px solid var(--border); margin-bottom: 8px;
+    }
+    .prog-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .prog-label { font-size: 13px; color: var(--text-sub); }
+    .prog-right { display: flex; align-items: center; gap: 8px; }
+    .prog-count { font-size: 13px; font-weight: 500; color: var(--blue); }
+
+    .refresh-btn {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s; padding: 0; flex-shrink: 0;
+    }
+    .refresh-btn:hover { background: var(--prog-track); }
+    .refresh-btn svg { width: 13px; height: 13px; stroke: var(--text-sub); fill: none; }
+
+    .prog-bar { width: 100%; height: 7px; background: var(--prog-track); border-radius: 999px; overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--blue); border-radius: 999px; transition: width 0.4s ease; }
+
+    /* 섹션 */
+    .section-header { background: var(--navy); padding: 10px 16px; }
+    .section-header span { color: white; font-size: 14px; font-weight: 500; }
+
+    /* 카드 */
+    .card {
+      background: var(--surface); border-bottom: 0.5px solid var(--border);
+      padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+    }
+    .card.done .course-name { color: var(--text-done); text-decoration: line-through; }
+    .card-left { flex: 1; min-width: 0; }
+    .course-name { font-size: 15px; font-weight: 500; color: var(--text-main); margin-bottom: 8px; line-height: 1.3; }
+    .card-meta { display: flex; align-items: center; gap: 8px; }
+
+    .schedule-badge {
+      background: var(--badge-bg); color: var(--badge-color);
+      font-size: 11px; padding: 3px 8px; border-radius: 4px;
+    }
+    .check-wrap { display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+    .custom-cb {
+      width: 18px; height: 18px; border: 1.5px solid var(--text-done);
+      border-radius: 3px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: all 0.15s; background: var(--surface);
+    }
+    .check-wrap.checked .custom-cb { background: var(--blue); border-color: var(--blue); }
+    .check-wrap.checked .custom-cb svg { display: block; }
+    .custom-cb svg { display: none; width: 11px; height: 11px; }
+    .check-label { font-size: 13px; color: var(--text-sub); }
+
+    .attend-btn {
+      flex-shrink: 0; border: 2px solid var(--blue); background: none; color: var(--blue);
+      font-size: 14px; font-weight: 500; padding: 9px 14px; border-radius: 10px;
+      cursor: pointer; white-space: nowrap; text-decoration: none;
+      display: inline-block; transition: all 0.15s; font-family: inherit;
+    }
+    .attend-btn:active { background: var(--blue); color: white; }
+
+    /* 하단 */
+    .footer {
+      display: flex; justify-content: flex-end; align-items: center; padding: 14px 16px;
+      background: var(--surface); border-top: 0.5px solid var(--border);
+      position: fixed; bottom: 0; max-width: 480px; width: 100%;
+      left: 50%; transform: translateX(-50%);
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+    .footer-btn {
+      font-size: 13px; padding: 7px 14px; border-radius: 20px; cursor: pointer;
+      border: 1.5px solid var(--blue); background: none; color: var(--blue);
+      font-weight: 500; font-family: inherit; transition: all 0.15s;
+    }
+    .footer-btn:active { background: var(--blue); color: white; }
+
+    /* 설치 배너 */
+    .install-banner {
+      background: var(--navy); color: white;
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; gap: 10px;
+    }
+    .install-banner.hidden { display: none; }
+    .install-btn {
+      background: var(--blue); color: white; border: none; border-radius: 8px;
+      padding: 6px 12px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      font-family: inherit;
+    }
+    .install-close {
+      background: none; border: none; color: #8BB8F0; font-size: 18px; cursor: pointer; padding: 0 4px; line-height: 1;
+    }
+
+    .spin { animation: spin 0.5s linear; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="app light" id="app">
+  <!-- 설치 배너 (Android Chrome) -->
+  <div class="install-banner hidden" id="install-banner">
+    <span>홈 화면에 추가해서 앱처럼 사용하세요</span>
+    <button class="install-btn" id="install-btn">설치</button>
+    <button class="install-close" onclick="document.getElementById('install-banner').classList.add('hidden')">×</button>
+  </div>
+
+  <div class="top-bar">
+    <span class="theme-icon" id="theme-icon">☀️</span>
+    <h1>국방부 사이버교육 이수 현황</h1>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="테마 전환">
+      <div class="theme-toggle-knob"></div>
+    </button>
+  </div>
+
+  <div class="progress-section">
+    <div class="prog-row">
+      <span class="prog-label">전체 이수 현황</span>
+      <div class="prog-right">
+        <span class="prog-count" id="prog-count">0 / 6</span>
+        <button class="refresh-btn" onclick="refreshAnim()" title="새로고침">
+          <svg id="refresh-icon" viewBox="0 0 14 14" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.5 2.5A6 6 0 1 0 13 7"/>
+            <polyline points="13,2 13,5.5 9.5,5.5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="section-header"><span>1. 법정 필수 및 인권 교육</span></div>
+  <div id="course-list"></div>
+
+  <div class="footer">
+    <button class="footer-btn" onclick="resetAll()">초기화</button>
+  </div>
+</div>
+
+<script>
+  const KEY = 'mndEdu2026';
+  const THEME_KEY = 'mndTheme';
+
+  const courses = [
+    { id: 1, name: '성인지교육 (전반기)',  url: 'https://mnd.nhi.go.kr/' },
+    { id: 2, name: '성인지교육 (후반기)',  url: 'https://mnd.nhi.go.kr/' },
+    { id: 3, name: '아동학대 예방교육',    url: 'https://mnd.nhi.go.kr/' },
+    { id: 4, name: '청렴교육',             url: 'https://acti.nhi.go.kr/' },
+    { id: 5, name: '장애인식 개선교육',    url: 'https://mnd.nhi.go.kr/' },
+    { id: 6, name: '자살예방교육',         url: 'https://mnd.nhi.go.kr/' },
+  ];
+
+  let state = {};
+  let isDark = false;
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) {}
+  try { isDark = localStorage.getItem(THEME_KEY) === 'dark'; } catch(e) {}
+
+  function applyTheme() {
+    document.getElementById('app').className = 'app ' + (isDark ? 'dark' : 'light');
+    document.getElementById('theme-icon').textContent = isDark ? '🌙' : '☀️';
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark ? '#0F1923' : '#1B2A4A');
+  }
+
+  function toggleTheme() {
+    isDark = !isDark;
+    try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch(e) {}
+    applyTheme();
+  }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+
+  function refreshAnim() {
+    const icon = document.getElementById('refresh-icon');
+    icon.classList.remove('spin');
+    void icon.offsetWidth;
+    icon.classList.add('spin');
+    render();
+  }
+
+  function render() {
+    const list = document.getElementById('course-list');
+    list.innerHTML = '';
+    courses.forEach(c => {
+      const done = !!state[c.id];
+      const card = document.createElement('div');
+      card.className = 'card' + (done ? ' done' : '');
+      card.innerHTML = `
+        <div class="card-left">
+          <div class="course-name">${c.name}</div>
+          <div class="card-meta">
+            <span class="schedule-badge">일정</span>
+            <label class="check-wrap ${done ? 'checked' : ''}" onclick="toggle(${c.id})">
+              <div class="custom-cb">
+                <svg viewBox="0 0 11 11" fill="none">
+                  <path d="M1.5 5.5l3 3 5-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <span class="check-label">완료</span>
+            </label>
+          </div>
+        </div>
+        <a class="attend-btn" href="${c.url}" target="_blank" rel="noopener">수강하기</a>`;
+      list.appendChild(card);
+    });
+    const doneCnt = courses.filter(c => state[c.id]).length;
+    document.getElementById('prog-count').textContent = doneCnt + ' / ' + courses.length;
+    document.getElementById('prog-fill').style.width = Math.round(doneCnt / courses.length * 100) + '%';
+  }
+
+  function toggle(id) { state[id] = !state[id]; save(); render(); }
+  function resetAll() { if (confirm('초기화할까요?')) { state = {}; save(); render(); } }
+
+  // Service Worker 등록
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // Android Chrome 설치 배너
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-banner').classList.remove('hidden');
+  });
+  document.getElementById('install-btn').addEventListener('click', () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => {
+        deferredPrompt = null;
+        document.getElementById('install-banner').classList.add('hidden');
+      });
+    }
+  });
+
+  applyTheme();
+  render();
+</script>
+</body>
+</html>
